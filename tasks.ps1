@@ -48,6 +48,12 @@ $map.phase3 = {
         Invoke-Py scripts/report_baselines.py --config "configs/models/$c.yaml"
     }
 }
+$map.phase4 = {
+    foreach ($c in 'gnn_elliptic', 'gnn_paysim') {
+        Invoke-Py scripts/run_gnn.py --config "configs/models/$c.yaml"
+        Invoke-Py scripts/report_baselines.py --config "configs/models/$c.yaml"
+    }
+}
 
 foreach ($t in $Tasks) {
     if (-not $map.ContainsKey($t)) { throw "Unknown task '$t'. Known: $($map.Keys -join ', ')" }

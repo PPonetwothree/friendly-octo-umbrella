@@ -17,7 +17,9 @@ xgboost==3.4.1
 # Phase 3: graph construction and communities
 networkx==3.6.1
 
+# Phase 4: graph neural networks (pure-Python install; no compiled extensions needed)
+torch_geometric==2.8.1
+
 # Later phases (added and pinned when each phase is implemented)
-# torch-geometric                -> Phase 4 (CPU wheels)
 # shap                           -> Phase 6
 # fastapi, uvicorn, sqlalchemy, psycopg, alembic -> Phase 7

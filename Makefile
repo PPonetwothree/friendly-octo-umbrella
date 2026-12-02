@@ -1,5 +1,5 @@
 PY ?= python3
-.PHONY: install download ingest eda split features elliptic phase1 baselines report phase2 graph mule graph-report phase3 test smoke
+.PHONY: install download ingest eda split features elliptic phase1 baselines report phase2 graph mule graph-report phase3 phase4 test smoke
 
 install:            ## install the package and Phase 1 dependencies
 	$(PY) -m pip install -r requirements.txt && $(PY) -m pip install -e .
@@ -51,6 +51,12 @@ phase3: graph mule graph-report  ## + A3 and mule runs and their reports
 	$(PY) scripts/report_baselines.py --config configs/models/graph_paysim.yaml
 	$(PY) scripts/report_baselines.py --config configs/models/graph_elliptic.yaml
 	$(PY) scripts/report_baselines.py --config configs/models/mule_paysim.yaml
+
+phase4:             ## GNNs: Elliptic GCN/GraphSAGE/GAT, PaySim temporal edge models + reports
+	$(PY) scripts/run_gnn.py --config configs/models/gnn_elliptic.yaml
+	$(PY) scripts/run_gnn.py --config configs/models/gnn_paysim.yaml
+	$(PY) scripts/report_baselines.py --config configs/models/gnn_elliptic.yaml
+	$(PY) scripts/report_baselines.py --config configs/models/gnn_paysim.yaml
 
 test:
 	$(PY) -m pytest

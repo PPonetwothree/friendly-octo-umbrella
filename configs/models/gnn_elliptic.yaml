@@ -1,0 +1,58 @@
+# Phase 4 (A4) on Elliptic: GCN, GraphSAGE, GAT, full-batch on CPU. Same split, seeds and
+# evaluation as Phase 2; Phase 2/3 tabular runs are read for comparison, not re-run.
+# Hyperparameters are common defaults fixed before any run, not tuned.
+data_config: configs/data/elliptic.yaml
+output_dir: experiments/phase4/elliptic
+compare_dirs: [experiments/phase2/elliptic, experiments/phase3/elliptic]
+report_dir: reports/results
+report_name: phase4_elliptic.md
+title: Phase 4 — GNNs on Elliptic (node classification)
+
+dataset:
+  name: elliptic
+  id_col: txId
+  label_col: label
+  time_col: time_step
+  period_size: 1
+  period_label: time step
+  regimes:
+    boundary: 42
+    names: [before_shutdown, after_shutdown]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+
+feature_sets:
+  LF:
+    prefixes: [local_]
+  AF:
+    prefixes: [local_, agg_]
+
+ablation_runs: [LF, AF]
+main_sets: [AF, LF]
+report_ablation_sets: [LF, LFG, AF, AFG]
+include_rule: false
+
+models:
+  gcn:
+    hidden: 64
+    dropout: 0.5
+    lr: 0.01
+    weight_decay: 0.0005
+    epochs: 500
+    patience: 50
+  graphsage:
+    hidden: 64
+    dropout: 0.5
+    lr: 0.01
+    weight_decay: 0.0005
+    epochs: 500
+    patience: 50
+  gat:
+    hidden: 16
+    heads: 4
+    dropout: 0.5
+    lr: 0.005
+    weight_decay: 0.0005
+    epochs: 500
+    patience: 50

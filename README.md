@@ -4,7 +4,7 @@
 
 Fraulice detects fraudulent transactions, flags risky accounts and surfaces coordinated fraud networks in public transaction data. It combines classical machine learning, graph machine learning and temporal analytics. Every number it reports comes from a reproducible experiment.
 
-> **Status:** Phases 1–3 are done (2026-12-02). Phase 1 ran on the real PaySim and Elliptic files (Section 2). Phase 2 ran five baselines on both (Section 16); PaySim's pre-transaction fields give fraud away, so it is reported with and without the sender-balance features (D25). Phase 3 built point-in-time graphs, graph statistics, handcrafted graph features (ablation A3) and an account-level mule task (Section 17): handcrafted graph features add nothing on either dataset, PaySim is 97% star-shaped, and Elliptic shows strong label homophily that only a model using neighbours' features can exploit. Phase 4 (GNNs) is next, with Elliptic as the primary benchmark.
+> **Status:** Phases 1–4 are done (2026-12-02), and a research paper built from the results is in [`paper/site/`](paper/site/) ([PDF](paper/site/fraulice_paper.pdf)). On Elliptic, GCN, GraphSAGE and GAT stay well below XGBoost (best GNN 0.570 vs 0.790 test PR-AUC). On PaySim (without the sender-balance give-away, D25), temporal-neighbourhood GNNs give a modest, seed-stable test gain over XGBoost (0.564 vs 0.525) that validation does not show. Phase 5 (snapshot GNN / TGN) is next.
 
 ### Quick start
 
@@ -43,6 +43,7 @@ On Windows without `make`, use `.\tasks.ps1` with the same task names (for examp
 15. [Phase 1: what was built and how to run it](#15-phase-1-what-was-built-and-how-to-run-it)
 16. [Phase 2: baselines and results](#16-phase-2-baselines-and-results)
 17. [Phase 3: graphs, A3 and mule detection](#17-phase-3-graphs-a3-and-mule-detection)
+18. [Phase 4: graph neural networks, and the paper](#18-phase-4-graph-neural-networks-and-the-paper)
 
 ---
 
@@ -618,6 +619,10 @@ Significant choices, the alternatives considered, and the financial reasoning.
 | D31 | PaySim graph features use the graph of all *earlier days* (one-day lag); PageRank is computed over accounts already seen only | Recompute per step; PageRank over the full node index | Per-day recomputation keeps PageRank and components affordable on 9M nodes (about 9 minutes in total) while staying strictly in the past. Accounts that only appear later would otherwise absorb PageRank mass and leak their existence into earlier scores (tested). |
 | D32 | A3 run with supervised models only (LR, RF, XGBoost) | All five models | The question is whether graph structure helps a classifier. The anomaly detectors were weak or give-away-dependent in Phase 2, and the autoencoder costs most of the run time. |
 | D33 | Every feature output path is redirected in the smoke run, and a test fails if the smoke run touches `data/` or `reports/` | Override known keys one by one | A new config key (`account_output`) was not overridden, so the synthetic smoke run silently overwrote the real account features after Phase 2 finished. Phase 2 results were unaffected (all runs had completed earlier) and the file was rebuilt, but this must not be possible again. |
+| D34 | Elliptic GNNs (GCN, GraphSAGE, GAT): 2 layers, full-batch on CPU, undirected edges, all nodes (labelled and unknown) as message-passing context, weighted cross-entropy, early stopping on validation PR-AUC; common default hyperparameters fixed before any run | Tune on validation; train only on labelled nodes | Matches the standard Elliptic GNN setup and keeps GNNs and trees on equal, untuned footing. Edges never cross time steps, so test-period nodes cannot pass information to training nodes (tested). |
+| D35 | PaySim GNNs are edge-level temporal-neighbourhood models: each transaction is scored from its own features plus a learned aggregate (mean: Edge-SAGE; attention queried by the transaction: Edge-GAT) of the destination's last 10 inflows and the origin's last 5 appearances, strictly earlier steps only; one hop; no GCN | Full-graph GCN/SAGE/GAT over the 9M-node account graph | A transaction is an edge (README 7.3). The account graph is a star forest (Phase 3), so a second hop carries almost nothing, and full-graph training on 9M nodes is infeasible on a laptop CPU. GCN's fixed symmetric normalisation has no natural edge-feature form. A test checks that scrambling future transactions leaves every earlier score unchanged. |
+| D36 | The research paper is generated from experiment outputs (`scripts/build_paper.py`) as one HTML file printed to PDF, and shipped as a static folder (`paper/site/`) for any host | Hand-written LaTeX | Every table and in-text number comes from saved runs, so the paper cannot drift from the results; no LaTeX installation is needed. |
+| D37 | PaySim GNN seeds reduced: Edge-SAGE 3 and Edge-GAT 2 on B1, 1 each on B2 (the config still lists 3) | Full 3 seeds everywhere | Each PaySim GNN run takes about 7 minutes on the laptop CPU; the full grid would have taken another hour. Chosen by the user on 2026-12-02. Single-seed results are labelled as such in the report and the paper. |
 
 ---
 
@@ -868,6 +873,57 @@ Tests: 94, all passing. New tests cover degrees, two-hop and components on hand-
 - **Elliptic is the GNN benchmark** (D12, now with evidence): its graph carries label homophily that handcrafted structure cannot capture but message passing can. Target: beat XGBoost's 0.790 test PR-AUC (all features) or 0.778 (local features only), especially before the shutdown (steps 35–42), where trees reach about 0.91.
 - **PaySim GNNs should be evaluated on the B feature sets**, and the expected gain is small: the graph is a star forest whose only real structure is receiver fan-in, which account features already count.
 - **Cumulative graph features drift.** Any PaySim graph input should be normalised per snapshot or used as within-window quantities, or validation will show the same drop as B3.
+
+---
+
+## 18. Phase 4: graph neural networks, and the paper
+
+Run on 2026-12-02 on the same laptop CPU. Reports: [`reports/results/phase4_elliptic.md`](reports/results/phase4_elliptic.md), [`reports/results/phase4_paysim.md`](reports/results/phase4_paysim.md). Tabular runs from Phases 2–3 are read for comparison.
+
+### 18.1 Elliptic: GCN, GraphSAGE, GAT (D34)
+
+| Model | LF test PR-AUC | AF val PR-AUC | **AF test PR-AUC** | AF illicit F1 | AF steps 35–42 / 43–49 |
+|---|---:|---:|---:|---:|---:|
+| XGBoost (Phase 2) | 0.778 ± 0.001 | 0.987 ± 0.002 | **0.790 ± 0.002** | 0.735 | 0.915 / 0.034 |
+| Random Forest (Phase 2) | 0.777 ± 0.001 | 0.990 ± 0.000 | 0.782 ± 0.003 | 0.785 | 0.909 / 0.039 |
+| GraphSAGE | 0.437 ± 0.007 | 0.944 ± 0.005 | 0.570 ± 0.008 | 0.571 | 0.738 / 0.029 |
+| GAT | 0.507 ± 0.028 | 0.886 ± 0.009 | 0.527 ± 0.032 | 0.412 | 0.678 / 0.035 |
+| GCN | 0.287 ± 0.051 | 0.804 ± 0.053 | 0.336 ± 0.052 | 0.409 | 0.504 / 0.033 |
+
+The GNNs are well below the tree ensembles despite the strong label homophily measured in Phase 3, and their gap to the trees grows from validation to test, so message passing generalises less well across the drift into the test period. GraphSAGE, which keeps a separate weight for a node's own features, is the best GNN; GCN, which averages them into the neighbourhood, is the worst. Every model collapses after the dark-market shutdown.
+
+### 18.2 PaySim: temporal-neighbourhood edge GNNs (D35, D37)
+
+| Model | B1 val | **B1 test** | B2 val | **B2 test** | Seeds (B1 / B2) |
+|---|---:|---:|---:|---:|---|
+| XGBoost (Phase 2) | 0.314 ± 0.054 | 0.518 ± 0.020 | 0.325 ± 0.039 | 0.525 ± 0.015 | 3 / 3 |
+| Edge-SAGE | 0.308 ± 0.003 | **0.564 ± 0.008** | 0.255 | 0.512 | 3 / 1 |
+| Edge-GAT | 0.308 ± 0.012 | **0.566 ± 0.002** | 0.257 | 0.503 | 2 / 1 |
+
+- **With transaction features only (A4 = B1), both GNNs beat every tabular model on test** (+0.04 over XGBoost), consistently across seeds (Edge-SAGE 0.557–0.572; XGBoost's best single seed 0.542). The learned aggregate of a receiver's recent inflows does a little better than the hand-written rolling features.
+- **Validation does not confirm it** (0.308 vs 0.325 for XGBoost B2), so validation-based model selection would still pick XGBoost, and at the validation threshold the GNN recalls less fraud (0.34 vs 0.43).
+- **Adding the hand-written history to the GNN (A5 = B2) makes it worse** (0.512 / 0.503, single seeds): the two views of the same neighbourhood compete rather than combine.
+- **Attention adds nothing over the mean.**
+
+### 18.3 The paper
+
+A research paper written from these results is generated by `scripts/build_paper.py` (D36): [`paper/site/index.html`](paper/site/index.html) and [`paper/site/fraulice_paper.pdf`](paper/site/fraulice_paper.pdf) (9 A4 pages). The text lives in [`paper/paper_template.html`](paper/paper_template.html); every table and every in-text result is filled from `experiments/` and `reports/`, and the PDF is printed from the same HTML with headless Edge/Chrome. `paper/site/` is a self-contained static folder (page, PDF, figures) that can be uploaded to any static host as-is.
+
+```bash
+python scripts/build_paper.py          # rebuild after any rerun
+```
+
+### 18.4 What was built
+
+| Module | Responsibility |
+|---|---|
+| `models/gnn.py` | GCN, GraphSAGE, GAT (PyTorch Geometric), full-batch training with weighted loss and early stopping on validation PR-AUC |
+| `models/temporal_edge.py` | Recent-neighbour lookup (strictly earlier steps), the edge-level temporal model (mean or transaction-queried attention), training and scoring |
+| `experiments/gnn.py` | Elliptic and PaySim GNN runners writing the same `metrics.json` as the tabular harness |
+| `scripts/run_gnn.py`, `configs/models/gnn_*.yaml` | Runs; `--sets`, `--seeds`, `--only` for partial reruns |
+| `scripts/build_paper.py`, `paper/` | The paper |
+
+Tests: 102, all passing. New tests cover the neighbour lookup (strictly earlier, most recent first, padding), that no PaySim neighbour is ever from the same or a later step, that scrambling future transactions leaves every earlier edge score unchanged, that changing test-period Elliptic nodes leaves training-period scores unchanged (for each of GCN, GraphSAGE and GAT), and both runners end to end.
 
 ---
 

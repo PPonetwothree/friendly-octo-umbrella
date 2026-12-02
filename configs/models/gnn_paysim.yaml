@@ -1,0 +1,74 @@
+# Phase 4 on PaySim: edge-level temporal-neighbourhood GNNs (decision D35), on the
+# no-sender-balance feature sets (D25). Feature-set names match Phase 2 so the report puts
+# each GNN next to the tabular models with the same edge features:
+#   B1 + neighbourhood = ablation A4 (GNN, transaction features)
+#   B2 + neighbourhood = ablation A5 (GNN + account/temporal features)
+# Neighbour messages always use the B1 features of the earlier transaction.
+data_config: configs/data/paysim.yaml
+output_dir: experiments/phase4/paysim
+compare_dirs: [experiments/phase2/paysim, experiments/phase3/paysim]
+report_dir: reports/results
+report_name: phase4_paysim.md
+title: Phase 4 — temporal-neighbourhood GNNs on PaySim (edge classification)
+
+dataset:
+  name: paysim
+  id_col: row_id
+  label_col: isFraud
+  time_col: step
+  period_size: 24
+  period_label: simulated day
+  subset: {name: transfer_cashout, col: type, values: [TRANSFER, CASH_OUT]}
+  regimes:
+    boundary: 408
+    names: [high_volume, low_volume]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+k_dest: 10   # most recent earlier inflows of the destination
+k_orig: 5    # most recent earlier appearances of the origin (either role)
+
+_sender_balance: &sender_balance
+  - log_orig_old_balance
+  - orig_old_balance_zero
+  - amount_to_orig_balance
+  - amount_exceeds_orig_balance
+  - amount_equals_orig_balance
+
+message_features:
+  availability: [at_txn, before_txn]
+  groups: [amount, type, balance, time, counterparty]
+  exclude: *sender_balance
+
+feature_sets:
+  B1:
+    availability: [at_txn, before_txn]
+    groups: [amount, type, balance, time, counterparty]
+    exclude: *sender_balance
+  B2:
+    availability: [at_txn, before_txn]
+    groups: [amount, type, balance, time, counterparty, account_dest, account_orig]
+    exclude: *sender_balance
+
+ablation_runs: [B1, B2]
+main_sets: [B2, B1]
+report_ablation_sets: [B1, B2, B3]
+include_rule: false
+
+models:
+  edge_sage:
+    hidden: 64
+    dropout: 0.2
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    epochs: 8
+    patience: 2
+  edge_gat:
+    hidden: 64
+    dropout: 0.2
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 2048
+    epochs: 8
+    patience: 2
