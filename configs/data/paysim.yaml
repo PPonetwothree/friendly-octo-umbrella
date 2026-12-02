@@ -29,3 +29,12 @@ split:
 features:
   output: data/processed/features_txn.parquet
   account_output: data/processed/features_account.parquet
+  graph_output: data/processed/features_graph.parquet
+
+mule:
+  # Account-day mule task (decision D30). Day-aligned split, separate from the
+  # transaction split: train days 0-12 (steps 1-312), validation 13-15 (313-384),
+  # test 16-30 (385-743). Frozen 2026-12-02 before any mule model was trained.
+  output: data/processed/mule_account_days.parquet
+  train_last_day: 12
+  val_last_day: 15

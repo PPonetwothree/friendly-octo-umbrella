@@ -15,7 +15,8 @@ log = get_logger("report_baselines")
 def main() -> None:
     args = parser(__doc__, "configs/models/baselines.yaml").parse_args()
     cfg = load_config(args.config)
-    out = build_report(resolve(cfg["output_dir"]), resolve(cfg["report_dir"]), cfg)
+    out = build_report(resolve(cfg["output_dir"]), resolve(cfg["report_dir"]), cfg,
+                       [resolve(d) for d in cfg.get("compare_dirs", [])])
     log.info("Report written to %s", out)
 
 

@@ -1,0 +1,51 @@
+# Phase 3: account-level mule detection on PaySim (decisions D29-D30). Unit = account-day.
+# Same supervised models and hyperparameters as the transaction baselines.
+data_config: configs/data/paysim.yaml
+output_dir: experiments/phase3/mule
+report_dir: reports/results
+report_name: phase3_mule.md
+title: Phase 3 — PaySim account-level mule detection (account-days)
+
+dataset:
+  name: paysim_mule
+  id_col: acct_day_id
+  label_col: is_mule
+  time_col: day_number          # day + 1
+  period_size: 1
+  period_label: simulated day (1-based)
+  regimes:
+    boundary: 17                # day index 16, the last high-volume day
+    names: [high_volume, low_volume]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+
+feature_sets:
+  MB:   # today's flows + history + graph, no sender-drain information
+    prefixes: [m_]
+  MA:   # + how many of today's senders were drained (carries the D25 give-away)
+    prefixes: [m_, mx_]
+  MB_NOGRAPH:   # MB without graph features: what does graph position add?
+    prefixes: [m_]
+    exclude: [m_g_pagerank, m_g_log_component_size, m_g_log_two_hop_in, m_g_log_two_hop_out]
+
+ablation_runs: [MB_NOGRAPH, MB, MA]
+main_sets: [MB]
+include_rule: false
+
+models:
+  logreg:
+    C: 1.0
+    max_iter: 300
+  random_forest:
+    n_estimators: 100
+    min_samples_leaf: 20
+    max_samples: 0.25
+    max_features: sqrt
+  xgboost:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 100

@@ -7,6 +7,7 @@ files:
   edges: elliptic_txs_edgelist.csv
 interim_nodes: data/interim/elliptic_nodes.parquet
 interim_edges: data/interim/elliptic_edges.parquet
+graph_features: data/processed/elliptic_graph_features.parquet
 manifest: data/manifest.json
 quality_report_dir: reports/data_quality
 eda_dir: reports/eda/elliptic

@@ -4,7 +4,7 @@
 
 Fraulice detects fraudulent transactions, flags risky accounts and surfaces coordinated fraud networks in public transaction data. It combines classical machine learning, graph machine learning and temporal analytics. Every number it reports comes from a reproducible experiment.
 
-> **Status:** Phases 1 and 2 are done (2026-12-02). Phase 1 ran on the real PaySim and Elliptic files (Section 2). Phase 2 ran five baselines on both datasets (Section 16): on PaySim, pre-transaction fields separate fraud almost perfectly because of a simulator rule, so PaySim is reported twice, with and without the sender-balance features (D25). Elliptic is the main real-data benchmark. Phase 3 (graph construction) is next.
+> **Status:** Phases 1–3 are done (2026-12-02). Phase 1 ran on the real PaySim and Elliptic files (Section 2). Phase 2 ran five baselines on both (Section 16); PaySim's pre-transaction fields give fraud away, so it is reported with and without the sender-balance features (D25). Phase 3 built point-in-time graphs, graph statistics, handcrafted graph features (ablation A3) and an account-level mule task (Section 17): handcrafted graph features add nothing on either dataset, PaySim is 97% star-shaped, and Elliptic shows strong label homophily that only a model using neighbours' features can exploit. Phase 4 (GNNs) is next, with Elliptic as the primary benchmark.
 
 ### Quick start
 
@@ -42,6 +42,7 @@ On Windows without `make`, use `.\tasks.ps1` with the same task names (for examp
 14. [Approved decisions](#14-approved-decisions)
 15. [Phase 1: what was built and how to run it](#15-phase-1-what-was-built-and-how-to-run-it)
 16. [Phase 2: baselines and results](#16-phase-2-baselines-and-results)
+17. [Phase 3: graphs, A3 and mule detection](#17-phase-3-graphs-a3-and-mule-detection)
 
 ---
 
@@ -613,6 +614,10 @@ Significant choices, the alternatives considered, and the financial reasoning.
 | D27 | Anomaly scores are never sign-flipped after seeing labels | Flip a detector whose scores rank fraud below random | Choosing the sign from validation labels would turn an unsupervised model into a one-bit supervised one. On Elliptic both detectors rank illicit transactions *below* random; that is reported as a finding. |
 | D28 | Test PR-AUC confidence intervals by row bootstrap, computed as a multinomial draw over the cells average precision depends on | Resample all 955k rows each time | Same distribution as a row bootstrap (tested), about 60× faster, so 1,000 resamples per run are affordable. |
 | D29 | Account-level `is_mule` task moved to Phase 3 | Train it in Phase 2 | It needs account-level snapshots and graph context (Phase 3). Phase 1 also showed only 44 of 8,169 fraud-receiving accounts received fraud more than once, so the label needs care before it is modelled. |
+| D30 | Mule task = one row per customer account per day it receives money, scored at the end of that day; label = received fraud that day; day-aligned split (train days 0–12, validation 13–15, test 16–30), frozen before any mule model was trained | Cumulative "ever received fraud" label at arbitrary times; reuse the transaction split | A daily freeze decision is how mule review works operationally, and a cumulative label would reward re-flagging accounts already caught. The transaction split's boundaries fall mid-day, so account-days need their own whole-day boundaries. |
+| D31 | PaySim graph features use the graph of all *earlier days* (one-day lag); PageRank is computed over accounts already seen only | Recompute per step; PageRank over the full node index | Per-day recomputation keeps PageRank and components affordable on 9M nodes (about 9 minutes in total) while staying strictly in the past. Accounts that only appear later would otherwise absorb PageRank mass and leak their existence into earlier scores (tested). |
+| D32 | A3 run with supervised models only (LR, RF, XGBoost) | All five models | The question is whether graph structure helps a classifier. The anomaly detectors were weak or give-away-dependent in Phase 2, and the autoencoder costs most of the run time. |
+| D33 | Every feature output path is redirected in the smoke run, and a test fails if the smoke run touches `data/` or `reports/` | Override known keys one by one | A new config key (`account_output`) was not overridden, so the synthetic smoke run silently overwrote the real account features after Phase 2 finished. Phase 2 results were unaffected (all runs had completed earlier) and the file was rebuilt, but this must not be possible again. |
 
 ---
 
@@ -780,6 +785,89 @@ Tests: 79, all passing. New tests cover hand-checked account features, window ed
 - **PaySim graph work should be judged on the B feature sets**; on the A sets there is nothing left to gain.
 - **Every result needs per-period reporting.** On both datasets one averaged number hides the largest effect in the data: the shutdown on Elliptic, and the volume collapse on PaySim.
 - **The account-level `is_mule` task moves to Phase 3** (D29).
+
+---
+
+## 17. Phase 3: graphs, A3 and mule detection
+
+Run on 2026-12-02 on the same laptop CPU. Reports: [`reports/graph/paysim_graph.md`](reports/graph/paysim_graph.md), [`reports/graph/elliptic_graph.md`](reports/graph/elliptic_graph.md), [`reports/results/phase3_paysim.md`](reports/results/phase3_paysim.md), [`reports/results/phase3_elliptic.md`](reports/results/phase3_elliptic.md), [`reports/results/phase3_mule.md`](reports/results/phase3_mule.md). Phase 2 runs are read for comparison, not re-run.
+
+### 17.1 What the graphs look like
+
+| | PaySim (accounts, all data) | Elliptic (transactions) |
+|---|---|---|
+| Nodes / edges | 9,073,900 / 6,362,620 | 203,769 / 234,355 |
+| Shape | **97.4% of active accounts sit in star components** (one receiver, many one-off senders); largest component 121 accounts | one connected component per time step (largest 7,880); no stars |
+| Repeat or two-way pairs | none: every account pair transacts once, never in both directions; max out-degree 3 | – |
+| Communities | Louvain on the 4,422 non-star components returns exactly those components: no structure inside them | 26–106 Louvain communities per step, modularity 0.82–0.94 |
+| Label signal in the graph (training period) | fraud destinations have median in-degree 7 vs 1 for all receivers; but only 21 of 3,612 were hit more than once, and 0.05% of their *other* inflows are fraud | **strong homophily**: 55.8% of an illicit node's labelled neighbours are illicit, vs 2.6% for a licit node (illicit–illicit edges 2.7× random) |
+
+PaySim's account graph is a star forest, so graph models can exploit receiver fan-in and little else. Elliptic's graph carries real label signal, but in the *neighbours' labels and features*, which is what message passing uses.
+
+### 17.2 A3: handcrafted graph features (test PR-AUC)
+
+PaySim graph features (8): sender and receiver PageRank, component size and two-hop in/out, each from the graph of earlier days (D31). Elliptic graph features (8): in/out degree, PageRank, component size, two-hop in/out, Louvain community size and the share of a node's edges inside its community, each within its own time step.
+
+| Dataset | Model | Without graph | With graph | Change |
+|---|---|---:|---:|---:|
+| PaySim (B2 → B3) | Logistic Regression | 0.246 | 0.244 | −0.002 |
+| | Random Forest | 0.506 ± 0.005 | 0.374 ± 0.003 | **−0.132** |
+| | XGBoost | 0.525 ± 0.015 | 0.523 ± 0.005 | −0.002 |
+| PaySim (A2 → A3) | all supervised | ≈1.000 | ≈1.000 | ceiling (D25) |
+| Elliptic (LF → LFG) | Logistic Regression | 0.178 | 0.194 | +0.016 |
+| | Random Forest | 0.777 ± 0.001 | 0.778 ± 0.002 | +0.001 |
+| | XGBoost | 0.778 ± 0.001 | 0.772 ± 0.001 | −0.006 |
+| Elliptic (AF → AFG) | Logistic Regression | 0.238 | 0.238 | 0.000 |
+| | Random Forest | 0.782 ± 0.003 | 0.785 ± 0.002 | +0.003 |
+| | XGBoost | 0.790 ± 0.002 | 0.790 ± 0.002 | 0.000 |
+
+**Handcrafted graph structure adds nothing a tree model can use on either dataset.**
+
+- **PaySim: graph features can hurt, through drift.** Cumulative-graph features grow as the graph fills up (mean receiver PageRank among TRANSFER/CASH_OUT rows is 3.69 in training vs 4.59 in test; component sizes grow too), so thresholds a tree learned early in the month mean something different later. Random Forest loses 0.13 PR-AUC; its validation score drops too (0.180 → 0.146), so validation would have caught this. XGBoost is unaffected.
+- **Elliptic: the homophily is not in the shape.** Degree, PageRank and communities do not encode neighbours' labels or features, which is where Elliptic's graph signal lives (17.1). The published aggregated features (AF) already carry some of that, and a GNN learns it directly. This is the bar for Phase 4: XGBoost at test PR-AUC 0.790.
+
+### 17.3 Account-level mule detection (PaySim, D29–D30)
+
+One row per customer account per day it receives money (2.52M account-days); label = received fraud that day. Test: days 16–30, 457,946 account-days, 3,944 mule-days, base rate 0.0086.
+
+| Model | No graph (MB_NOGRAPH) | **+ graph (MB)** | MB precision @ top 1,000 | + drained-sender counts (MA) |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.221 | 0.221 | 0.519 | 0.997 |
+| Random Forest | 0.474 ± 0.013 | 0.476 ± 0.013 | 0.765 | 1.000 |
+| XGBoost | **0.538 ± 0.007** | 0.515 ± 0.014 | 0.912 | 0.997 |
+
+- **Mule accounts can be found from what they receive.** XGBoost reaches test PR-AUC 0.54, and 91% of its top 1,000 test alerts are real mule-days, without any sender-balance information.
+- **Graph position does not help here either** (0.538 → 0.515 for XGBoost, the same drift mechanism as B3).
+- **The drain give-away carries over** (MA ≈ 1.0): counting how many of today's senders were emptied identifies mules almost perfectly. MB is the meaningful result.
+
+### 17.4 What was built
+
+| Module | Responsibility |
+|---|---|
+| `graph/build.py` | Accounts → nodes, transactions → directed edges (PaySim); transactions and payment flows (Elliptic); CSR adjacency |
+| `graph/snapshots.py` | Lagged cumulative graphs (all earlier days) and per-period slices |
+| `graph/metrics.py` | Degrees, PageRank over active nodes only, weakly connected component size, two-hop in/out |
+| `graph/communities.py` | Seeded Louvain (NetworkX) on bounded graphs; community sizes |
+| `graph/report.py` | Graph statistics: components, stars, reciprocity, fraud concentration (training period), homophily (training steps), Louvain per step |
+| `features/graph.py` | 8 registered PaySim graph features (`before_txn`, day-lagged) and 8 Elliptic per-step graph features |
+| `tasks/mule.py` | Account-day mule dataset: today's flows, history read before today's first inflow, lagged graph position, and a separate `mx_` prefix for the drain give-away |
+| `configs/models/graph_paysim.yaml`, `graph_elliptic.yaml`, `mule_paysim.yaml` | A3 and mule experiments; reports pull Phase 2 runs for comparison |
+
+Run it:
+
+```bash
+make phase3        # or: .\tasks.ps1 phase3
+```
+
+PaySim graph features take about 9 minutes; the A3 and mule runs about 40 minutes; Elliptic about 2 minutes.
+
+Tests: 94, all passing. New tests cover degrees, two-hop and components on hand-built graphs; PageRank unchanged by accounts that only appear later; seeded Louvain on two cliques; graph features unchanged when later days *or later rows of the same day* are removed, and when labels flip; Elliptic features staying within their time step; the mule label, aggregates, history read before today, the day split, no dependence on later days or on labels; and a guard that the smoke run never modifies real `data/` or `reports/` files (D33).
+
+### 17.5 What this means for Phase 4
+
+- **Elliptic is the GNN benchmark** (D12, now with evidence): its graph carries label homophily that handcrafted structure cannot capture but message passing can. Target: beat XGBoost's 0.790 test PR-AUC (all features) or 0.778 (local features only), especially before the shutdown (steps 35–42), where trees reach about 0.91.
+- **PaySim GNNs should be evaluated on the B feature sets**, and the expected gain is small: the graph is a star forest whose only real structure is receiver fan-in, which account features already count.
+- **Cumulative graph features drift.** Any PaySim graph input should be normalised per snapshot or used as within-window quantities, or validation will show the same drop as B3.
 
 ---
 

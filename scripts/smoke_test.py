@@ -20,8 +20,8 @@ sys.path.insert(0, str(REPO))
 from tests.fixtures.synthetic import write_elliptic, write_paysim_csv  # noqa: E402
 
 
-def run(script: str, cfg: Path) -> None:
-    subprocess.run([sys.executable, str(REPO / "scripts" / script), "--config", str(cfg)],
+def run(script: str, cfg: Path, *extra: str) -> None:
+    subprocess.run([sys.executable, str(REPO / "scripts" / script), "--config", str(cfg), *extra],
                    check=True, cwd=REPO)
 
 
@@ -41,7 +41,10 @@ def main() -> None:
     p["split"]["output"] = str(root / "processed/splits.json")
     p["split"]["report_dir"] = str(root / "reports/splits")
     p["split"]["propose"]["min_fraud_per_split"] = 10
-    p["features"]["output"] = str(root / "processed/features_txn.parquet")
+    # Redirect EVERY feature output (not just the ones known today) into the temp folder,
+    # so a new output key can never make the smoke run overwrite real data/processed files.
+    for key, path in p["features"].items():
+        p["features"][key] = str(root / "processed" / Path(path).name)
     # The repo config holds the boundaries frozen for the REAL file; the synthetic sample
     # has far fewer steps, so start from "not frozen" and exercise the propose step.
     p["split"]["train_end_step"] = None
@@ -70,11 +73,13 @@ def main() -> None:
     e["manifest"] = str(root / "manifest.json")
     e["quality_report_dir"] = str(root / "reports/data_quality")
     e["eda_dir"] = str(root / "reports/eda/elliptic")
+    e["graph_features"] = str(root / "processed/elliptic_graph_features.parquet")
     e["split"].update({"train_end_step": 7, "val_end_step": 9})
     ecfg = root / "elliptic.yaml"
     ecfg.write_text(yaml.safe_dump(e))
     write_elliptic(Path(e["raw_dir"]))
     run("ingest_elliptic.py", ecfg)
+    run("build_graph_features.py", pcfg, "--elliptic-config", str(ecfg))
     print(f"Smoke run complete: {root}")
 
 

@@ -1,0 +1,370 @@
+{
+  "components_with_edges": 49,
+  "degree_quantiles_total": {
+    "0.5": 2.0,
+    "0.9": 3.0,
+    "0.99": 13.0,
+    "1.0": 473.0
+  },
+  "edges": 234355,
+  "isolated_nodes": 0,
+  "largest_component": 7880,
+  "louvain_by_step": [
+    {
+      "communities": 74,
+      "edges": 9164,
+      "modularity": 0.895022994824795,
+      "nodes": 7880,
+      "time_step": 1
+    },
+    {
+      "communities": 55,
+      "edges": 5241,
+      "modularity": 0.9147220186222692,
+      "nodes": 4544,
+      "time_step": 2
+    },
+    {
+      "communities": 56,
+      "edges": 8316,
+      "modularity": 0.899922596576637,
+      "nodes": 6621,
+      "time_step": 3
+    },
+    {
+      "communities": 81,
+      "edges": 8180,
+      "modularity": 0.8151944557361565,
+      "nodes": 5693,
+      "time_step": 4
+    },
+    {
+      "communities": 64,
+      "edges": 8623,
+      "modularity": 0.8847794577902246,
+      "nodes": 6803,
+      "time_step": 5
+    },
+    {
+      "communities": 50,
+      "edges": 5242,
+      "modularity": 0.8736204337315443,
+      "nodes": 4328,
+      "time_step": 6
+    },
+    {
+      "communities": 57,
+      "edges": 7253,
+      "modularity": 0.9051669078336659,
+      "nodes": 6048,
+      "time_step": 7
+    },
+    {
+      "communities": 63,
+      "edges": 5186,
+      "modularity": 0.9089079828527634,
+      "nodes": 4457,
+      "time_step": 8
+    },
+    {
+      "communities": 58,
+      "edges": 5939,
+      "modularity": 0.9269413307051277,
+      "nodes": 4996,
+      "time_step": 9
+    },
+    {
+      "communities": 106,
+      "edges": 8588,
+      "modularity": 0.8458630249333512,
+      "nodes": 6727,
+      "time_step": 10
+    },
+    {
+      "communities": 64,
+      "edges": 4656,
+      "modularity": 0.9287043987139972,
+      "nodes": 4296,
+      "time_step": 11
+    },
+    {
+      "communities": 43,
+      "edges": 2213,
+      "modularity": 0.9199722340709879,
+      "nodes": 2047,
+      "time_step": 12
+    },
+    {
+      "communities": 60,
+      "edges": 4827,
+      "modularity": 0.9278589861797433,
+      "nodes": 4528,
+      "time_step": 13
+    },
+    {
+      "communities": 47,
+      "edges": 2078,
+      "modularity": 0.9373679391137365,
+      "nodes": 2022,
+      "time_step": 14
+    },
+    {
+      "communities": 60,
+      "edges": 3823,
+      "modularity": 0.9358538216963846,
+      "nodes": 3639,
+      "time_step": 15
+    },
+    {
+      "communities": 51,
+      "edges": 3120,
+      "modularity": 0.9337639197074293,
+      "nodes": 2975,
+      "time_step": 16
+    },
+    {
+      "communities": 55,
+      "edges": 3650,
+      "modularity": 0.9178081065866016,
+      "nodes": 3385,
+      "time_step": 17
+    },
+    {
+      "communities": 37,
+      "edges": 2115,
+      "modularity": 0.9245305121025659,
+      "nodes": 1976,
+      "time_step": 18
+    },
+    {
+      "communities": 56,
+      "edges": 3838,
+      "modularity": 0.9167862392503477,
+      "nodes": 3506,
+      "time_step": 19
+    },
+    {
+      "communities": 62,
+      "edges": 4755,
+      "modularity": 0.9136991666307313,
+      "nodes": 4291,
+      "time_step": 20
+    },
+    {
+      "communities": 62,
+      "edges": 3959,
+      "modularity": 0.9081898502336496,
+      "nodes": 3537,
+      "time_step": 21
+    },
+    {
+      "communities": 75,
+      "edges": 7014,
+      "modularity": 0.8841311836386699,
+      "nodes": 5894,
+      "time_step": 22
+    },
+    {
+      "communities": 54,
+      "edges": 4584,
+      "modularity": 0.9141731217010985,
+      "nodes": 4165,
+      "time_step": 23
+    },
+    {
+      "communities": 54,
+      "edges": 5124,
+      "modularity": 0.9044563673359696,
+      "nodes": 4592,
+      "time_step": 24
+    },
+    {
+      "communities": 41,
+      "edges": 2619,
+      "modularity": 0.8933390687286681,
+      "nodes": 2314,
+      "time_step": 25
+    },
+    {
+      "communities": 49,
+      "edges": 2690,
+      "modularity": 0.9232838822017385,
+      "nodes": 2523,
+      "time_step": 26
+    },
+    {
+      "communities": 26,
+      "edges": 1168,
+      "modularity": 0.9044365148245449,
+      "nodes": 1089,
+      "time_step": 27
+    },
+    {
+      "communities": 37,
+      "edges": 1717,
+      "modularity": 0.9301881659610683,
+      "nodes": 1653,
+      "time_step": 28
+    },
+    {
+      "communities": 58,
+      "edges": 4541,
+      "modularity": 0.9255705958498655,
+      "nodes": 4275,
+      "time_step": 29
+    },
+    {
+      "communities": 51,
+      "edges": 2561,
+      "modularity": 0.9390745543224053,
+      "nodes": 2483,
+      "time_step": 30
+    },
+    {
+      "communities": 49,
+      "edges": 3049,
+      "modularity": 0.9232100680682772,
+      "nodes": 2816,
+      "time_step": 31
+    },
+    {
+      "communities": 57,
+      "edges": 4952,
+      "modularity": 0.9078889569267227,
+      "nodes": 4525,
+      "time_step": 32
+    },
+    {
+      "communities": 50,
+      "edges": 3366,
+      "modularity": 0.9203007937541858,
+      "nodes": 3151,
+      "time_step": 33
+    },
+    {
+      "communities": 45,
+      "edges": 2692,
+      "modularity": 0.8980561108915526,
+      "nodes": 2486,
+      "time_step": 34
+    },
+    {
+      "communities": 82,
+      "edges": 6351,
+      "modularity": 0.8898448033022074,
+      "nodes": 5507,
+      "time_step": 35
+    },
+    {
+      "communities": 94,
+      "edges": 7813,
+      "modularity": 0.8628300664733395,
+      "nodes": 6393,
+      "time_step": 36
+    },
+    {
+      "communities": 62,
+      "edges": 3849,
+      "modularity": 0.8677544166809935,
+      "nodes": 3306,
+      "time_step": 37
+    },
+    {
+      "communities": 48,
+      "edges": 3094,
+      "modularity": 0.9162700583191856,
+      "nodes": 2891,
+      "time_step": 38
+    },
+    {
+      "communities": 50,
+      "edges": 2914,
+      "modularity": 0.910005315969247,
+      "nodes": 2760,
+      "time_step": 39
+    },
+    {
+      "communities": 55,
+      "edges": 5246,
+      "modularity": 0.8579996283499917,
+      "nodes": 4481,
+      "time_step": 40
+    },
+    {
+      "communities": 68,
+      "edges": 6093,
+      "modularity": 0.8676076775836992,
+      "nodes": 5342,
+      "time_step": 41
+    },
+    {
+      "communities": 68,
+      "edges": 8493,
+      "modularity": 0.8496407282250948,
+      "nodes": 7140,
+      "time_step": 42
+    },
+    {
+      "communities": 54,
+      "edges": 5950,
+      "modularity": 0.8637499046677495,
+      "nodes": 5063,
+      "time_step": 43
+    },
+    {
+      "communities": 60,
+      "edges": 5551,
+      "modularity": 0.8940393237388905,
+      "nodes": 4975,
+      "time_step": 44
+    },
+    {
+      "communities": 56,
+      "edges": 6673,
+      "modularity": 0.8511459819749988,
+      "nodes": 5598,
+      "time_step": 45
+    },
+    {
+      "communities": 49,
+      "edges": 3866,
+      "modularity": 0.8828335571173901,
+      "nodes": 3519,
+      "time_step": 46
+    },
+    {
+      "communities": 55,
+      "edges": 5748,
+      "modularity": 0.8764885211351842,
+      "nodes": 5121,
+      "time_step": 47
+    },
+    {
+      "communities": 49,
+      "edges": 3284,
+      "modularity": 0.9016063192001673,
+      "nodes": 2954,
+      "time_step": 48
+    },
+    {
+      "communities": 44,
+      "edges": 2587,
+      "modularity": 0.9195056487277158,
+      "nodes": 2454,
+      "time_step": 49
+    }
+  ],
+  "nodes": 203769,
+  "star_share_of_components": 0.0,
+  "train_homophily": {
+    "expected_illicit_illicit_share_if_random": 0.011843603977228131,
+    "illicit_illicit": 634,
+    "illicit_share_of_neighbours_of_illicit": 0.557853057633084,
+    "illicit_share_of_neighbours_of_licit": 0.026427200294512083,
+    "labelled_edges": 20151,
+    "licit_licit": 18512,
+    "mixed": 1005,
+    "observed_illicit_illicit_share": 0.03146245843878716,
+    "train_illicit_rate": 0.10882832341457867
+  }
+}

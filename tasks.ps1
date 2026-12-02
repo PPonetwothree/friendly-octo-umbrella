@@ -38,6 +38,16 @@ $map = @{
 }
 $map.phase1 = { foreach ($t in 'ingest', 'eda', 'split', 'features', 'elliptic') { & $map[$t] } }
 $map.phase2 = { foreach ($t in 'features', 'baselines', 'report') { & $map[$t] } }
+$map.graph = { Invoke-Py scripts/build_graph_features.py }
+$map.mule = { Invoke-Py scripts/build_mule.py }
+$map['graph-report'] = { Invoke-Py scripts/graph_report.py }
+$map.phase3 = {
+    foreach ($t in 'graph', 'mule', 'graph-report') { & $map[$t] }
+    foreach ($c in 'graph_paysim', 'graph_elliptic', 'mule_paysim') {
+        Invoke-Py scripts/run_baselines.py --config "configs/models/$c.yaml"
+        Invoke-Py scripts/report_baselines.py --config "configs/models/$c.yaml"
+    }
+}
 
 foreach ($t in $Tasks) {
     if (-not $map.ContainsKey($t)) { throw "Unknown task '$t'. Known: $($map.Keys -join ', ')" }

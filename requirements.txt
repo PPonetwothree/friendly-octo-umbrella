@@ -14,8 +14,10 @@ xgboost==3.4.1
 #   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 # It is not listed as a plain requirement so pip does not pull the much larger CUDA build.
 
+# Phase 3: graph construction and communities
+networkx==3.6.1
+
 # Later phases (added and pinned when each phase is implemented)
-# networkx, python-louvain       -> Phase 3
 # torch-geometric                -> Phase 4 (CPU wheels)
 # shap                           -> Phase 6
 # fastapi, uvicorn, sqlalchemy, psycopg, alembic -> Phase 7

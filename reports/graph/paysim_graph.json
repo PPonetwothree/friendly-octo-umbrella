@@ -1,0 +1,71 @@
+{
+  "accounts_in_both_roles": 1769,
+  "component_size_bins": [
+    {
+      "components": 2255093,
+      "nodes": 4510186,
+      "share_of_active_nodes": 0.49705044137581417,
+      "size": "2",
+      "star_share": 1.0
+    },
+    {
+      "components": 310914,
+      "nodes": 1693098,
+      "share_of_active_nodes": 0.18658988968359802,
+      "size": "3-10",
+      "star_share": 0.9951176209498447
+    },
+    {
+      "components": 145256,
+      "nodes": 2868727,
+      "share_of_active_nodes": 0.31615148943673616,
+      "size": "11-100",
+      "star_share": 0.9495786748912265
+    },
+    {
+      "components": 17,
+      "nodes": 1889,
+      "share_of_active_nodes": 0.00020817950385170655,
+      "size": "101-1000",
+      "star_share": 0.23529411764705882
+    },
+    {
+      "components": 0,
+      "nodes": 0,
+      "share_of_active_nodes": 0.0,
+      "size": "1001+",
+      "star_share": null
+    }
+  ],
+  "components_with_edges": 2711280,
+  "distinct_pairs": 6362620,
+  "edges": 6362620,
+  "in_degree_quantiles_receivers": {
+    "0.5": 1.0,
+    "0.9": 5.0,
+    "0.99": 25.0,
+    "1.0": 113.0
+  },
+  "largest_component": 121,
+  "nodes": 9073900,
+  "nodes_in_star_components": 0.9742656410143379,
+  "out_degree_max": 3.0,
+  "reciprocal_pairs": 0,
+  "star_share_of_components": 0.9967340149302175,
+  "train": {
+    "edges": 4433703,
+    "fraud_destinations": 3612,
+    "fraud_destinations_in_star_components": 0.9808970099667774,
+    "fraud_destinations_receiving_more_than_one_fraud": 21,
+    "fraud_edges": 3633,
+    "louvain_non_star": {
+      "communities": 4422,
+      "modularity": 0.9996812561046438,
+      "nodes": 114744,
+      "non_star_components": 4422
+    },
+    "median_in_degree_all_receivers": 1.0,
+    "median_in_degree_fraud_destinations": 7.0,
+    "share_of_fraud_destinations_other_inflows_also_fraud": 0.0005191816389659165
+  }
+}

@@ -1,0 +1,52 @@
+# Phase 3 ablation A3 on Elliptic: per-time-step graph features (degree, PageRank,
+# component, two-hop, Louvain community) on top of LF / AF. Supervised models only; same
+# hyperparameters and seeds as Phase 2, whose LF/AF runs are read for comparison.
+data_config: configs/data/elliptic.yaml
+output_dir: experiments/phase3/elliptic
+compare_dirs: [experiments/phase2/elliptic]
+report_dir: reports/results
+report_name: phase3_elliptic.md
+title: Phase 3 ablation A3 — Elliptic, handcrafted graph features
+use_graph_features: true
+
+dataset:
+  name: elliptic
+  id_col: txId
+  label_col: label
+  time_col: time_step
+  period_size: 1
+  period_label: time step
+  regimes:
+    boundary: 42
+    names: [before_shutdown, after_shutdown]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+
+feature_sets:
+  LFG:  # local + graph
+    prefixes: [local_, g_]
+  AFG:  # local + aggregated + graph
+    prefixes: [local_, agg_, g_]
+
+ablation_runs: [LFG, AFG]
+main_sets: [AFG, LFG]
+report_ablation_sets: [LF, LFG, AF, AFG]
+include_rule: false
+
+models:
+  logreg:
+    C: 1.0
+    max_iter: 1000
+  random_forest:
+    n_estimators: 100
+    min_samples_leaf: 1
+    max_samples: null
+    max_features: sqrt
+  xgboost:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 100

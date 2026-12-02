@@ -1,0 +1,65 @@
+# Phase 3 ablation A3 on PaySim: handcrafted graph features on top of A2 / B2 (README 9.3).
+# Supervised models only (the question is whether graph structure helps a classifier);
+# same fixed hyperparameters and seeds as Phase 2. Phase 2 runs are read for comparison,
+# not re-run.
+data_config: configs/data/paysim.yaml
+output_dir: experiments/phase3/paysim
+compare_dirs: [experiments/phase2/paysim]
+report_dir: reports/results
+report_name: phase3_paysim.md
+title: Phase 3 ablation A3 — PaySim, handcrafted graph features
+use_graph_features: true
+
+dataset:
+  name: paysim
+  id_col: row_id
+  label_col: isFraud
+  time_col: step
+  period_size: 24
+  period_label: simulated day
+  subset: {name: transfer_cashout, col: type, values: [TRANSFER, CASH_OUT]}
+  flagged_col: isFlaggedFraud
+  regimes:
+    boundary: 408
+    names: [high_volume, low_volume]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+
+_sender_balance: &sender_balance
+  - log_orig_old_balance
+  - orig_old_balance_zero
+  - amount_to_orig_balance
+  - amount_exceeds_orig_balance
+  - amount_equals_orig_balance
+
+feature_sets:
+  A3:   # A2 + graph features
+    availability: [at_txn, before_txn]
+    groups: [amount, type, balance, time, counterparty, account_dest, account_orig, graph]
+  B3:   # B2 + graph features (the meaningful comparison, decision D25)
+    availability: [at_txn, before_txn]
+    groups: [amount, type, balance, time, counterparty, account_dest, account_orig, graph]
+    exclude: *sender_balance
+
+ablation_runs: [A3, B3]
+main_sets: [B3]
+report_ablation_sets: [A1, A2, A3, B1, B2, B3]
+include_rule: false
+
+models:
+  logreg:
+    C: 1.0
+    max_iter: 300
+  random_forest:
+    n_estimators: 100
+    min_samples_leaf: 20
+    max_samples: 0.25
+    max_features: sqrt
+  xgboost:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 100
