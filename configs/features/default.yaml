@@ -1,0 +1,5 @@
+# Which `available_at` classes the default feature set may use.
+# after_txn is excluded on purpose (README section 6.2) and is only switched on
+# in the labelled leakage ablation L1.
+allowed_availability: [at_txn, before_txn]
+include_groups: [amount, type, balance, time, counterparty]

@@ -1,0 +1,31 @@
+# PaySim configuration. Paths are relative to the repository root.
+name: paysim
+kaggle_slug: ealaxi/paysim1
+raw_file: data/raw/paysim/PS_20174392719_1491204439457_log.csv
+interim_file: data/interim/paysim.parquet
+manifest: data/manifest.json
+quality_report_dir: reports/data_quality
+eda_dir: reports/eda/paysim
+
+time:
+  step_hours: 1            # one PaySim step = one simulated hour
+  steps_per_day: 24
+
+split:
+  # Frozen boundaries. Left null until Phase 1 EDA on the real file has been reviewed.
+  # `make split` proposes values; copy them here to freeze them. Once set, never edit
+  # them after looking at test-set results.
+  train_end_step: 322      # last step (inclusive) in train. FROZEN 2026-12-02 (D21)
+  val_end_step: 377        # last step (inclusive) in validation. FROZEN 2026-12-02 (D21)
+  gap_steps: 0             # steps dropped between splits (guards rolling windows)
+  # Used only to propose boundaries:
+  propose:
+    train_frac: 0.70       # share of transactions, counted in time order
+    val_frac: 0.15
+    min_fraud_per_split: 200
+  output: data/processed/splits.json
+  report_dir: reports/splits
+
+features:
+  output: data/processed/features_txn.parquet
+  account_output: data/processed/features_account.parquet

@@ -1,0 +1,19 @@
+name: elliptic
+kaggle_slug: ellipticco/elliptic-data-set
+raw_dir: data/raw/elliptic/elliptic_bitcoin_dataset
+files:
+  features: elliptic_txs_features.csv
+  classes: elliptic_txs_classes.csv
+  edges: elliptic_txs_edgelist.csv
+interim_nodes: data/interim/elliptic_nodes.parquet
+interim_edges: data/interim/elliptic_edges.parquet
+manifest: data/manifest.json
+quality_report_dir: reports/data_quality
+eda_dir: reports/eda/elliptic
+
+split:
+  # Literature-standard temporal split: train on steps 1-34, test on 35-49.
+  # Validation is carved from the end of the standard training range.
+  train_end_step: 29
+  val_end_step: 34
+  gap_steps: 0

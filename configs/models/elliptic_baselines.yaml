@@ -1,0 +1,67 @@
+# Phase 2 baselines on Elliptic (labelled nodes only; "unknown" never enters fit or metrics).
+# Same models as PaySim. Two settings differ because Elliptic has ~26k labelled training
+# rows instead of 4.4M: Random Forest uses full bootstraps and leaf size 1 (the
+# scikit-learn defaults), and the autoencoder uses smaller batches, more epochs and a
+# slightly wider network. Split from configs/data/elliptic.yaml:
+# train steps 1-29, validation 30-34, test 35-49.
+#
+# Comparability: the literature setup (Weber et al., 2019) trains on steps 1-34 with no
+# validation block and a 0.5 threshold. We carve validation out of 30-34 to choose the
+# threshold and early-stop, so our models see five fewer training steps. Numbers are
+# comparable in spirit, not identical in protocol.
+data_config: configs/data/elliptic.yaml
+output_dir: experiments/phase2/elliptic
+report_dir: reports/results
+report_name: phase2_elliptic.md
+title: Phase 2 baseline results — Elliptic, transaction (node) level
+
+dataset:
+  name: elliptic
+  id_col: txId
+  label_col: label
+  time_col: time_step
+  period_size: 1
+  period_label: time step
+  regimes:
+    boundary: 42                 # dark-market shutdown after step 42 (README 2.2)
+    names: [before_shutdown, after_shutdown]
+
+seeds: [0, 1, 2]
+bootstrap: 1000
+
+feature_sets:
+  LF:   # local features only (93)
+    prefixes: [local_]
+  AF:   # local + 72 neighbour-aggregated features
+    prefixes: [local_, agg_]
+
+ablation_runs: [LF, AF]
+main_sets: [AF, LF]
+include_rule: false
+
+models:
+  logreg:
+    C: 1.0
+    max_iter: 1000
+  random_forest:
+    n_estimators: 100
+    min_samples_leaf: 1
+    max_samples: null
+    max_features: sqrt
+  xgboost:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 100
+  isolation_forest:
+    n_estimators: 200
+    max_samples: 256
+  autoencoder:
+    hidden: 64
+    bottleneck: 16
+    epochs: 50
+    batch_size: 256
+    lr: 0.001
+    patience: 5

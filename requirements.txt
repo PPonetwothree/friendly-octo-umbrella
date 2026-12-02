@@ -1,0 +1,21 @@
+# Phase 1: data foundation (pinned to the versions the Phase 1 test suite was run with)
+polars==2.2.0
+pyarrow==26.0.1
+numpy==2.5.3
+pyyaml>=6.0
+matplotlib==3.11.2
+pytest>=8.0
+kaggle>=1.6        # optional: only needed for automatic download
+
+# Phase 2: baselines
+scikit-learn==1.9.1
+xgboost==3.4.1
+# CPU build of PyTorch (autoencoder now, GNNs in Phase 4). Install with:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+# It is not listed as a plain requirement so pip does not pull the much larger CUDA build.
+
+# Later phases (added and pinned when each phase is implemented)
+# networkx, python-louvain       -> Phase 3
+# torch-geometric                -> Phase 4 (CPU wheels)
+# shap                           -> Phase 6
+# fastapi, uvicorn, sqlalchemy, psycopg, alembic -> Phase 7
